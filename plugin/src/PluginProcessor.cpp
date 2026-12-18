@@ -185,6 +185,13 @@ bool TinyVUAudioProcessor::isRemoteHubRunning() const
 #endif
 }
 
+#if TINYVU_ENABLE_REMOTE
+juce::VST3ClientExtensions* TinyVUAudioProcessor::getVST3ClientExtensions()
+{
+    return remote->vst3ClientExtensions();
+}
+#endif
+
 bool TinyVUAudioProcessor::consumeRemoteIdentifyRequest()
 {
 #if TINYVU_ENABLE_REMOTE
