@@ -256,7 +256,7 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
                       completion(juce::var{ false });
                   })
               // スマホリモート（JmRemote）
-              // - 引数: "status"（既定） / "toggle" / "set", <bool>
+              // - 引数: "status"（既定） / "toggle" / "set", <bool> / "check_hub"（hubRunning も返す。Remote ボタンを押したとき）
               // - 戻り値: { available, enabled, running, connected, status }。変化は "remoteStatus" イベントでも届く
               .withNativeFunction(
                   juce::Identifier{"remote_action"},
@@ -268,7 +268,10 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
                           audioProcessor.setRemoteEnabled(!audioProcessor.getRemoteInfo().enabled);
                       else if (action == "set" && args.size() >= 2)
                           audioProcessor.setRemoteEnabled(static_cast<bool>(args[1]));
-                      completion(remoteInfoToVar(audioProcessor.getRemoteInfo()));
+                      auto result = remoteInfoToVar(audioProcessor.getRemoteInfo());
+                      if (action == "check_hub")
+                          result.getDynamicObject()->setProperty("hubRunning", audioProcessor.isRemoteHubRunning());
+                      completion(result);
                   })
               .withNativeFunction(
                   juce::Identifier{"open_url"},

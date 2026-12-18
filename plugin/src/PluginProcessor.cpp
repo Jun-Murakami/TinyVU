@@ -176,6 +176,15 @@ void TinyVUAudioProcessor::setRemoteEnabled(bool enabled)
 #endif
 }
 
+bool TinyVUAudioProcessor::isRemoteHubRunning() const
+{
+#if TINYVU_ENABLE_REMOTE
+    return jmremote::JuceRemoteSession::isHubRunning();
+#else
+    return false;
+#endif
+}
+
 bool TinyVUAudioProcessor::consumeRemoteIdentifyRequest()
 {
 #if TINYVU_ENABLE_REMOTE

@@ -73,6 +73,8 @@ public:
     void setRemoteEnabled(bool enabled);
     // スマホで Identify が押されたら一度だけ true（Editor が枠を点滅させる）
     bool consumeRemoteIdentifyRequest();
+    // JmRemote Hub が動いているか（ユーザー専用の hub.json を読むだけ）。Remote ボタンを押したときに使う
+    bool isRemoteHubRunning() const;
 
 private:
     juce::AudioProcessorValueTreeState parameters;
