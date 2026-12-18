@@ -110,6 +110,12 @@ private:
     // 30Hz で L/R の最新 dBFS を WebView に push（VU の弾道計算は WebView 側で行う）。
     void pushMeterUpdate();
 
+    // スマホリモート（JmRemote）: Remote ボタンの表示と、スマホの Identify による枠の点滅。
+    void updateRemoteUi();
+    static juce::var remoteInfoToVar(const TinyVUAudioProcessor::RemoteInfo& info);
+    int remoteStatusTick { 0 };
+    TinyVUAudioProcessor::RemoteInfo lastRemoteInfo;
+
 #if defined(JUCE_WINDOWS)
     double lastHwndScaleFactor { 0.0 };
     int    lastHwndDpi         { 0 };

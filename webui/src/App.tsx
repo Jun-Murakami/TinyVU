@@ -20,10 +20,16 @@ import LicenseDialog from './components/LicenseDialog';
 import { VUMeter, type VUMeterDataSource, type VUMeterThemeName } from './components/VUMeter';
 import { WebTransportBar } from './components/WebTransportBar';
 import { WebDemoMenu, MENU_WIDE_QUERY, MENU_DRAWER_WIDTH } from './components/WebDemoMenu';
+import { RemoteButton } from './components/RemoteButton';
+import { useRemote } from './hooks/useRemote';
 import { useMediaQuery } from '@mui/material';
 import './App.css';
 
 const IS_WEB_MODE = import.meta.env.VITE_RUNTIME === 'web';
+
+// Remote ボタンを出す最小のウィンドウ幅（CSS px）。タイトル行の中央の操作子（約 130px）と
+//  右側のボタン + クレジット（約 180px）が重ならない幅。
+const REMOTE_BUTTON_MIN_WIDTH = 580;
 
 // REFERENCE_LEVEL のレンジ（dBFS）。C++ 側 createParameterLayout と一致させる。
 const REF_LEVEL_MIN = -24;
@@ -190,6 +196,11 @@ function App() {
   //  「これらを隠した方が、残った領域でメーター本体を大きく見せられる」体感に合わせて
   //  早めに切替える。Web デモ時はカードが固定サイズ（600×220）なので発火させない。
   const ultraCompact = !IS_WEB_MODE && (hostSize.h < 150 || hostSize.w < 380);
+
+  // スマホリモート（JmRemote）。Remote ボタンはクレジットの隣に置き、中央の操作子と重なる幅では
+  //  出さない（JmRemote Hub が動いていれば、ボタンが無くても自動でつながる）。
+  const remote = useRemote(IS_WEB_MODE);
+  const showRemoteButton = hostSize.w >= REMOTE_BUTTON_MIN_WIDTH;
 
   // Web デモ時、画面が広ければサイドにデモメニューを常時表示（drawer 幅ぶん右パディングを確保）
   const wideDrawerDocked = useMediaQuery(MENU_WIDE_QUERY) && IS_WEB_MODE;
@@ -372,6 +383,10 @@ function App() {
               p: ultraCompact ? 0.75 : 2,
               pt: ultraCompact ? 0.75 : 0,
               overflow: 'hidden',
+              // スマホの Identify: どのインスタンスか分かるよう枠を点滅させる
+              ...(remote.identifyFlash
+                ? { outline: '3px solid', outlineColor: 'secondary.main', outlineOffset: -3 }
+                : {}),
             }
         }
       >
@@ -435,15 +450,18 @@ function App() {
               </Tooltip>
             </Box>
 
-            <Typography
-              variant='caption'
-              color='text.secondary'
-              onClick={() => setLicenseOpen(true)}
-              sx={{ cursor: 'pointer', flexShrink: 0 }}
-              title='Licenses'
-            >
-              by Jun Murakami
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+              {showRemoteButton && <RemoteButton info={remote.info} onToggle={() => void remote.toggle()} />}
+              <Typography
+                variant='caption'
+                color='text.secondary'
+                onClick={() => setLicenseOpen(true)}
+                sx={{ cursor: 'pointer', flexShrink: 0 }}
+                title='Licenses'
+              >
+                by Jun Murakami
+              </Typography>
+            </Box>
           </Box>
         )}
 

@@ -255,6 +255,21 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
                       }
                       completion(juce::var{ false });
                   })
+              // スマホリモート（JmRemote）
+              // - 引数: "status"（既定） / "toggle" / "set", <bool>
+              // - 戻り値: { available, enabled, running, connected, status }。変化は "remoteStatus" イベントでも届く
+              .withNativeFunction(
+                  juce::Identifier{"remote_action"},
+                  [this](const juce::Array<juce::var>& args,
+                         juce::WebBrowserComponent::NativeFunctionCompletion completion)
+                  {
+                      const juce::String action = (args.size() >= 1) ? args[0].toString() : juce::String{"status"};
+                      if (action == "toggle")
+                          audioProcessor.setRemoteEnabled(!audioProcessor.getRemoteInfo().enabled);
+                      else if (action == "set" && args.size() >= 2)
+                          audioProcessor.setRemoteEnabled(static_cast<bool>(args[1]));
+                      completion(remoteInfoToVar(audioProcessor.getRemoteInfo()));
+                  })
               .withNativeFunction(
                   juce::Identifier{"open_url"},
                   [](const juce::Array<juce::var>& args,
@@ -648,4 +663,35 @@ void TinyVUAudioProcessorEditor::timerCallback()
 
     pollAndEmitChannelLayout();
     pushMeterUpdate();
+    updateRemoteUi();
+}
+
+juce::var TinyVUAudioProcessorEditor::remoteInfoToVar(const TinyVUAudioProcessor::RemoteInfo& info)
+{
+    juce::DynamicObject::Ptr obj { new juce::DynamicObject{} };
+    obj->setProperty("available", info.available);
+    obj->setProperty("enabled", info.enabled);
+    obj->setProperty("running", info.running);
+    obj->setProperty("connected", info.connected);
+    obj->setProperty("status", info.status);
+    return juce::var(obj.get());
+}
+
+void TinyVUAudioProcessorEditor::updateRemoteUi()
+{
+    // スマホの "Identify": プラグイン枠を点滅させて、どのインスタンスか見分けられるようにする
+    if (audioProcessor.consumeRemoteIdentifyRequest())
+        webView.emitEventIfBrowserIsVisible("remoteIdentify", juce::var{ true });
+
+    // 接続状態は変化したときだけ WebUI へ送る（timerCallback は 120Hz なので約 4Hz で確認）
+    if (++remoteStatusTick < 30)
+        return;
+    remoteStatusTick = 0;
+    const auto info = audioProcessor.getRemoteInfo();
+    if (info.available && (info.enabled != lastRemoteInfo.enabled || info.running != lastRemoteInfo.running
+                           || info.connected != lastRemoteInfo.connected || info.status != lastRemoteInfo.status))
+    {
+        lastRemoteInfo = info;
+        webView.emitEventIfBrowserIsVisible("remoteStatus", remoteInfoToVar(info));
+    }
 }

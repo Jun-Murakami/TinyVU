@@ -223,6 +223,15 @@ target_link_libraries(TinyVU PRIVATE
     $<$<NOT:$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>>:WebViewFiles>
 )
 
+# スマホリモート（JmRemote）の製品結線層
+if(TINYVU_ENABLE_REMOTE)
+    target_sources(TinyVU PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/remote/TinyVuRemote.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/remote/TinyVuRemote.h)
+    target_link_libraries(TinyVU PRIVATE jmremote::juce_adapter)
+    target_compile_definitions(TinyVU PRIVATE TINYVU_ENABLE_REMOTE=1)
+endif()
+
 # Windows 固有設定
 if(WIN32)
     target_compile_definitions(TinyVU PRIVATE
