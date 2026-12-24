@@ -11,6 +11,7 @@
  #define TINYVU_VERSION_STRING "0.0.0-dev"
 #endif
 #include "KeyEventForwarder.h"
+#include "util/DiagnosticLog.h"
 
 #include <unordered_map>
 #include <cmath>
@@ -350,7 +351,12 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
     if (useLocalDevServer)
         webView.goToURL(LOCAL_DEV_SERVER_ADDRESS);
     else
+    {
+        startupMonitor = std::make_unique<wvdiag::WebViewStartupMonitor>(
+            *this, webView, TINYVU_PRODUCT_NAME, TINYVU_VERSION_STRING,
+            wvdiag::DiagnosticLog::getLogDirectory(), &wvdiag::DiagnosticLog::log);
         webView.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+    }
 
     // ホスト（特に Cubase）はコンストラクタ中の setSize を上書きし、独自に持っている
     //  プラグインウィンドウ最小高さ（~105px）に丸めた値で resized() を呼ぶことがある。
@@ -524,6 +530,9 @@ TinyVUAudioProcessorEditor::getResource(const juce::String& url) const
     juce::ignoreUnused(url);
     return std::nullopt;
    #else
+    if (startupMonitor != nullptr)
+        startupMonitor->pageRequested(url);
+
     #if __has_include(<WebViewFiles.h>)
     const auto cleaned = url.startsWith("/") ? url.substring(1) : url;
     const auto resourcePath = cleaned.isEmpty() ? juce::String("index.html") : cleaned;
@@ -548,6 +557,9 @@ void TinyVUAudioProcessorEditor::handleSystemAction(const juce::Array<juce::var>
         const auto action = args[0].toString();
         if (action == "ready")
         {
+            if (startupMonitor != nullptr)
+                startupMonitor->frontendReady();
+
             juce::DynamicObject::Ptr init{ new juce::DynamicObject{} };
             init->setProperty("pluginName", "TinyVU");
             init->setProperty("version", TINYVU_VERSION_STRING);
