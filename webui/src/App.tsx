@@ -79,7 +79,7 @@ function App() {
   useGlobalZoomGuard();
 
   // REFERENCE_LEVEL: 連続値（-24..0 dBFS、1 dB step）。クリックすると縦フェーダーがポップアップ。
-  //  juce-framework-frontend-mirror の `getScaledValue` がバージョン依存で normalised をそのまま
+  //  @juce-framework/webview の `getScaledValue` がバージョン依存で normalised をそのまま
   //  返してしまうケースがあり、正規化値ベースで自前に dBFS を計算する方式に統一する。
   const refLevelState = useJuceSliderState('REFERENCE_LEVEL');
   const subscribeRefLevel = useCallback(

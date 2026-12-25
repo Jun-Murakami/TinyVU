@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Jun Murakami
 /**
- * juce-framework-frontend-mirror の Web 互換 shim（TinyVU 版）。
+ * @juce-framework/webview の Web 互換 shim（TinyVU 版）。
  * Vite エイリアスで本家モジュールの代わりにこれが解決される。
  *
  * TinyVU の APVTS パラメータ:

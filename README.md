@@ -231,7 +231,7 @@ TinyVU/
 │  │  │  ├─ WebDemoMenu.tsx                      # sister-plugin links (web demo)
 │  │  │  ├─ LicenseDialog.tsx, GlobalDialog.tsx
 │  │  ├─ bridge/
-│  │  │  ├─ juce.ts                              # plugin bridge (juce-framework-frontend-mirror)
+│  │  │  ├─ juce.ts                              # plugin bridge (@juce-framework/webview)
 │  │  │  └─ web/                                 # web demo bridge (alias-resolved at build time)
 │  │  │     ├─ WebAudioEngine.ts
 │  │  │     ├─ WebBridgeManager.ts
