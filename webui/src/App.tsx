@@ -458,7 +458,8 @@ function App() {
               {showRemoteButton && <RemoteButton info={remote.info} onToggle={() => void remote.toggle()} />}
               <Typography
                 variant='caption'
-                color='text.secondary'
+                // クレジットは本文と同じ明るさ (灰色ではヘッダーの地の色に沈む)
+                color='textPrimary'
                 onClick={() => setLicenseOpen(true)}
                 sx={{ cursor: 'pointer', flexShrink: 0 }}
                 title='Licenses'
