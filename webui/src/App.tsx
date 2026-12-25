@@ -23,6 +23,10 @@ import { WebDemoMenu, MENU_WIDE_QUERY, MENU_DRAWER_WIDTH } from './components/We
 import { RemoteButton } from './components/RemoteButton';
 import { useRemote } from './hooks/useRemote';
 import { useMediaQuery } from '@mui/material';
+import '@fontsource/red-hat-mono/400.css';
+import '@fontsource/jost/400.css';
+import '@fontsource/jost/600.css';
+import '@fontsource/jost/700.css';
 import './App.css';
 
 const IS_WEB_MODE = import.meta.env.VITE_RUNTIME === 'web';
