@@ -1,0 +1,2 @@
+REFERENCE_LEVEL | Reference Level | dBFS | default -18 | 0..1: -24 -18 -12 -6 0 | automatable
+THEME | Theme |  | default 0 | 0..1: 0 0 0 1 1 | automatable | Dark, Light

@@ -72,7 +72,7 @@ sudo apt install -y \
   libasound2-dev libjack-jackd2-dev libcurl4-openssl-dev \
   libfreetype-dev libfontconfig1-dev \
   libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
-  libxinerama-dev libxrandr-dev libxrender-dev \
+  libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
   libwebkit2gtk-4.1-dev libglu1-mesa-dev mesa-common-dev libgtk-3-dev
 ```
 
@@ -231,7 +231,7 @@ TinyVU/
 │  │  │  ├─ WebDemoMenu.tsx                      # sister-plugin links (web demo)
 │  │  │  ├─ LicenseDialog.tsx, GlobalDialog.tsx
 │  │  ├─ bridge/
-│  │  │  ├─ juce.ts                              # plugin bridge (juce-framework-frontend-mirror)
+│  │  │  ├─ juce.ts                              # plugin bridge (@juce-framework/webview)
 │  │  │  └─ web/                                 # web demo bridge (alias-resolved at build time)
 │  │  │     ├─ WebAudioEngine.ts
 │  │  │     ├─ WebBridgeManager.ts

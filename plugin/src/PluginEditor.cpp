@@ -11,6 +11,7 @@
  #define TINYVU_VERSION_STRING "0.0.0-dev"
 #endif
 #include "KeyEventForwarder.h"
+#include "util/DiagnosticLog.h"
 
 #include <unordered_map>
 #include <cmath>
@@ -255,6 +256,25 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
                       }
                       completion(juce::var{ false });
                   })
+              // スマホリモート（JmRemote）
+              // - 引数: "status"（既定） / "toggle" / "set", <bool> / "check_hub"（hubRunning も返す。Remote ボタンを押したとき）
+              // - 戻り値: { available, enabled, running, connected, status }。変化は "remoteStatus" イベントでも届く
+              .withNativeFunction(
+                  juce::Identifier{"remote_action"},
+                  [this](const juce::Array<juce::var>& args,
+                         juce::WebBrowserComponent::NativeFunctionCompletion completion)
+                  {
+                      remoteUiReady = true;
+                      const juce::String action = (args.size() >= 1) ? args[0].toString() : juce::String{"status"};
+                      if (action == "toggle")
+                          audioProcessor.setRemoteEnabled(!audioProcessor.getRemoteInfo().enabled);
+                      else if (action == "set" && args.size() >= 2)
+                          audioProcessor.setRemoteEnabled(static_cast<bool>(args[1]));
+                      auto result = remoteInfoToVar(audioProcessor.getRemoteInfo());
+                      if (action == "check_hub")
+                          result.getDynamicObject()->setProperty("hubRunning", audioProcessor.isRemoteHubRunning());
+                      completion(result);
+                  })
               .withNativeFunction(
                   juce::Identifier{"open_url"},
                   [](const juce::Array<juce::var>& args,
@@ -331,7 +351,12 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
     if (useLocalDevServer)
         webView.goToURL(LOCAL_DEV_SERVER_ADDRESS);
     else
+    {
+        startupMonitor = std::make_unique<wvdiag::WebViewStartupMonitor>(
+            *this, webView, TINYVU_PRODUCT_NAME, TINYVU_VERSION_STRING,
+            wvdiag::DiagnosticLog::getLogDirectory(), &wvdiag::DiagnosticLog::log);
         webView.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+    }
 
     // ホスト（特に Cubase）はコンストラクタ中の setSize を上書きし、独自に持っている
     //  プラグインウィンドウ最小高さ（~105px）に丸めた値で resized() を呼ぶことがある。
@@ -475,6 +500,8 @@ void TinyVUAudioProcessorEditor::applyWindowResize(
     //  （resized() が再発火する）まで保留する。JS は往復1件ずつ送るようになり、高頻度送信で
     //  ホストがリクエストを取りこぼす齟齬（黒残り/見切れ）を防ぐ。
     resolveResizeAck();  // 以前の保留が残っていれば先に解決（安全策）
+    // 再同期ジグルの 1px 戻しが残っていれば取り消す。残すと次の tick が、この要求を古いサイズで上書きする。
+    resyncStep2Pending = false;
     lastResizeActivityMs = juce::Time::getMillisecondCounter();
     settleReconcileDone = false;
 
@@ -505,6 +532,9 @@ TinyVUAudioProcessorEditor::getResource(const juce::String& url) const
     juce::ignoreUnused(url);
     return std::nullopt;
    #else
+    if (startupMonitor != nullptr)
+        startupMonitor->pageRequested(url);
+
     #if __has_include(<WebViewFiles.h>)
     const auto cleaned = url.startsWith("/") ? url.substring(1) : url;
     const auto resourcePath = cleaned.isEmpty() ? juce::String("index.html") : cleaned;
@@ -529,6 +559,9 @@ void TinyVUAudioProcessorEditor::handleSystemAction(const juce::Array<juce::var>
         const auto action = args[0].toString();
         if (action == "ready")
         {
+            if (startupMonitor != nullptr)
+                startupMonitor->frontendReady();
+
             juce::DynamicObject::Ptr init{ new juce::DynamicObject{} };
             init->setProperty("pluginName", "TinyVU");
             init->setProperty("version", TINYVU_VERSION_STRING);
@@ -648,4 +681,35 @@ void TinyVUAudioProcessorEditor::timerCallback()
 
     pollAndEmitChannelLayout();
     pushMeterUpdate();
+    updateRemoteUi();
+}
+
+juce::var TinyVUAudioProcessorEditor::remoteInfoToVar(const TinyVUAudioProcessor::RemoteInfo& info)
+{
+    juce::DynamicObject::Ptr obj { new juce::DynamicObject{} };
+    obj->setProperty("available", info.available);
+    obj->setProperty("enabled", info.enabled);
+    obj->setProperty("running", info.running);
+    obj->setProperty("connected", info.connected);
+    obj->setProperty("status", info.status);
+    return juce::var(obj.get());
+}
+
+void TinyVUAudioProcessorEditor::updateRemoteUi()
+{
+    // スマホの "Identify": プラグイン枠を点滅させて、どのインスタンスか見分けられるようにする
+    if (remoteUiReady && audioProcessor.consumeRemoteIdentifyRequest())
+        webView.emitEventIfBrowserIsVisible("remoteIdentify", juce::var{ true });
+
+    // 接続状態は変化したときだけ WebUI へ送る（timerCallback は 120Hz なので約 4Hz で確認）
+    if (++remoteStatusTick < 30)
+        return;
+    remoteStatusTick = 0;
+    const auto info = audioProcessor.getRemoteInfo();
+    if (info.available && (info.enabled != lastRemoteInfo.enabled || info.running != lastRemoteInfo.running
+                           || info.connected != lastRemoteInfo.connected || info.status != lastRemoteInfo.status))
+    {
+        lastRemoteInfo = info;
+        webView.emitEventIfBrowserIsVisible("remoteStatus", remoteInfoToVar(info));
+    }
 }

@@ -16,9 +16,20 @@ TinyVUAudioProcessor::TinyVUAudioProcessor()
 {
     // WebView 起動診断ログ + Linux 描画/起動緩和策（エディタ生成より前に実行）
     wvdiag::DiagnosticLog::install(TINYVU_PRODUCT_NAME, TINYVU_VERSION_STRING);
+
+#if TINYVU_ENABLE_REMOTE
+    // 作るだけでは通信しない。読み込みから 1.5 秒たってから JmRemote Hub を探し、見つけたらつなぐ
+    //  （プラグインスキャンで一瞬だけ作られるインスタンスはつながらない）。
+    remote = std::make_unique<jmremote::JuceRemoteSession>(*this, parameters, tv::remote::makeProduct(*this));
+#endif
 }
 
-TinyVUAudioProcessor::~TinyVUAudioProcessor() = default;
+TinyVUAudioProcessor::~TinyVUAudioProcessor()
+{
+#if TINYVU_ENABLE_REMOTE
+    remote.reset();
+#endif
+}
 
 juce::AudioProcessorValueTreeState::ParameterLayout TinyVUAudioProcessor::createParameterLayout()
 {
@@ -106,7 +117,12 @@ juce::AudioProcessorEditor* TinyVUAudioProcessor::createEditor()
 
 void TinyVUAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    if (auto xml = parameters.copyState().createXml())
+    auto state = parameters.copyState();
+#if TINYVU_ENABLE_REMOTE
+    // スマホリモートのインスタンス ID と「利用者が OFF にした」を子ノード "Remote" に保存する
+    remote->saveTo(state);
+#endif
+    if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
 }
 
@@ -115,8 +131,74 @@ void TinyVUAudioProcessor::setStateInformation(const void* data, int sizeInBytes
     if (auto xml = getXmlFromBinary(data, sizeInBytes))
     {
         if (xml->hasTagName(parameters.state.getType()))
-            parameters.replaceState(juce::ValueTree::fromXml(*xml));
+        {
+            auto state = juce::ValueTree::fromXml(*xml);
+#if TINYVU_ENABLE_REMOTE
+            remote->restoreFrom(state);
+#endif
+            // "Remote" はパラメータではないので APVTS の状態には入れない
+            state.removeChild(state.getChildWithName("Remote"), nullptr);
+            parameters.replaceState(state);
+        }
     }
+}
+
+void TinyVUAudioProcessor::updateTrackProperties(const TrackProperties& properties)
+{
+#if TINYVU_ENABLE_REMOTE
+    // DAW のトラック名と色をスマホの一覧に出す
+    remote->setTrackProperties(properties);
+#else
+    juce::ignoreUnused(properties);
+#endif
+}
+
+TinyVUAudioProcessor::RemoteInfo TinyVUAudioProcessor::getRemoteInfo() const
+{
+    RemoteInfo info;
+#if TINYVU_ENABLE_REMOTE
+    const auto session = remote->info();
+    info.available = true;
+    info.enabled = session.enabled;
+    info.running = session.running;
+    info.connected = session.connected;
+    info.status = juce::String(session.status);
+#endif
+    return info;
+}
+
+void TinyVUAudioProcessor::setRemoteEnabled(bool enabled)
+{
+#if TINYVU_ENABLE_REMOTE
+    remote->setUserEnabled(enabled);
+#else
+    juce::ignoreUnused(enabled);
+#endif
+}
+
+bool TinyVUAudioProcessor::isRemoteHubRunning() const
+{
+#if TINYVU_ENABLE_REMOTE
+    return jmremote::JuceRemoteSession::isHubRunning();
+#else
+    return false;
+#endif
+}
+
+#if TINYVU_ENABLE_REMOTE
+juce::VST3ClientExtensions* TinyVUAudioProcessor::getVST3ClientExtensions()
+{
+    return remote->vst3ClientExtensions();
+}
+#endif
+
+bool TinyVUAudioProcessor::consumeRemoteIdentifyRequest()
+{
+#if TINYVU_ENABLE_REMOTE
+    return remote->consumeIdentifyRequest();
+#else
+    return false;
+#endif
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
