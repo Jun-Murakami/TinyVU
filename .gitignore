@@ -62,6 +62,5 @@ juce-webview-tutorial
 *.tmp
 *.log
 *.cache
-testtone-dev.pfx
-mixcompare-dev.pfx
+*.pfx
 *.env
