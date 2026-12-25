@@ -2,7 +2,7 @@
 
 A minimalist VU meter plugin built with the same JUCE + WebView (Vite / React / MUI) stack as the sister plugins (ZeroComp / ZeroLimit / ZeroEQ / TestTone). The audio path is fully pass-through — TinyVU only observes the signal and shows it on a classic analog-style VU meter that can be shrunk to almost any size.
 
-Supported formats: **VST3 / AU / AAX / Standalone** (Windows / macOS) and **VST3 / LV2 / CLAP / Standalone** (Linux), plus a **WebAssembly browser demo**.  
+Supported formats: **VST3 / AU / AAX / CLAP / Standalone** (Windows / macOS) and **VST3 / LV2 / CLAP / Standalone** (Linux), plus a **WebAssembly browser demo**.  
 https://tinyvu-demo.web.app/
 
 <img width="669" height="509" alt="sc_tinyvu" src="https://github.com/user-attachments/assets/75727fb2-eae9-42e9-b9c8-e0ea84ddc7f7" />
@@ -36,7 +36,7 @@ The browser runs the same RMS, the same +3.01 dB sine calibration, the same ball
   - Linux: gcc 13+ / clang + the apt packages listed under [Building on Linux](#building-on-linux)
 - Node.js 18+ and npm (for the WebUI build)
 - JUCE (vendored as a git submodule)
-- `clap-juce-extensions` (vendored as a git submodule, used only for Linux CLAP build)
+- `clap-juce-extensions` (vendored as a git submodule, used for the CLAP build on every platform)
 - Optional: AAX SDK (Pro Tools — drop into `aax-sdk/`)
 - Optional: Inno Setup 6 (for the Windows installer)
 - Optional (for the web demo): emscripten / emsdk
@@ -89,7 +89,7 @@ Output:
 - Auto-installed: `~/.vst3/TinyVU.vst3`, `~/.lv2/TinyVU.lv2`, `~/.clap/TinyVU.clap`
 - Distribution zip: `releases/<VERSION>/TinyVU_<VERSION>_Linux_VST3_LV2_CLAP_Standalone.zip`
 
-LV2 and CLAP are gated behind `if(UNIX AND NOT APPLE)` in CMake, so existing Windows / macOS release flows are unaffected. AU and AAX are skipped on Linux as expected.
+LV2 is gated behind `if(UNIX AND NOT APPLE)` in CMake, so it is built on Linux only. CLAP is built on Windows, macOS and Linux. AU and AAX are skipped on Linux as expected.
 
 ### Manual CMake build (development)
 
