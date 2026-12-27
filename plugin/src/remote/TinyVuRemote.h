@@ -13,7 +13,7 @@ class TinyVUAudioProcessor;
 namespace tv::remote
 {
     // pluginType "tinyvu"（JmRemote protocol の TinyVuState）:
-    //  - パラメータ: REFERENCE_LEVEL / THEME
+    //  - パラメータ: REFERENCE_LEVEL / THEME / BYPASS
     //  - メーター: rmsDbL, rmsDbR（getLatestDbFS の値そのまま。VU の弾道はスマホ側で計算する）
     //  - 状態: { numChannels }（メインバスが mono なら 1）。変化したときだけ送る
     //  - コマンド: ui.identify のみ（JuceRemoteSession が処理する）

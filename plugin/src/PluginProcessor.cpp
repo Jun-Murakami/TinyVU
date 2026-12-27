@@ -51,6 +51,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout TinyVUAudioProcessor::create
         juce::StringArray{ "Dark", "Light" },
         0));
 
+    // BYPASS: DAW のバイパスとスマホのバイパスボタン。
+    params.push_back(std::make_unique<juce::AudioParameterBool>(
+        tv::id::BYPASS,
+        "Bypass",
+        false));
+
     return { params.begin(), params.end() };
 }
 
@@ -66,12 +72,22 @@ void TinyVUAudioProcessor::setCurrentProgram(int) {}
 const juce::String TinyVUAudioProcessor::getProgramName(int) { return {}; }
 void TinyVUAudioProcessor::changeProgramName(int, const juce::String&) {}
 
+juce::AudioProcessorParameter* TinyVUAudioProcessor::getBypassParameter() const
+{
+    // LV2 では DAW のバイパスが別の口（lv2:enabled）で届き、ここで返したパラメータは毎ブロック上書きされて
+    //  スマホから切り替えられない。返さなければ、DAW のバイパスは JUCE が、スマホのバイパスは processBlock が扱う
+    if (wrapperType == wrapperType_LV2)
+        return nullptr;
+    return parameters.getParameter(tv::id::BYPASS.getParamID());
+}
+
 void TinyVUAudioProcessor::prepareToPlay(double sampleRate, int /*samplesPerBlock*/)
 {
     // 5ms 積分の RMS。VU 風の smoothing は WebView 側の 2 次系弾道（T₉₉=400ms）が担う。
     //  ここはほぼピーク追従に近い短窓にして、検出のグループ遅延（≈窓長の半分）を最小化する。
     //  1 kHz 以上の校正信号なら 5ms 窓でも 5 周期以上含むので RMS 推定は十分精度が出る。
     for (auto& m : meters) m.prepare(sampleRate, 0.005);
+    metersStopped = false;
 }
 
 void TinyVUAudioProcessor::releaseResources()
@@ -98,14 +114,24 @@ void TinyVUAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     const int numChannels = buffer.getNumChannels();
     if (numSamples <= 0 || numChannels <= 0) return;
 
+    activeOutputChannels.store(numChannels, std::memory_order_release);
+
+    // バイパス中は測らない（針は 0 に戻る）。音はどちらでも同じ
+    if (parameters.getRawParameterValue(tv::id::BYPASS.getParamID())->load() > 0.5f)
+    {
+        if (! metersStopped)
+            for (auto& m : meters) m.reset();
+        metersStopped = true;
+        return;
+    }
+    metersStopped = false;
+
     // 監視のみ。音は完全パススルー（buffer は触らない）。
     //  L=ch0, R=ch1。モノラルの時は L 側のメーターだけ更新する。
     if (numChannels >= 1)
         meters[0].processBlock(buffer.getReadPointer(0), numSamples);
     if (numChannels >= 2)
         meters[1].processBlock(buffer.getReadPointer(1), numSamples);
-
-    activeOutputChannels.store(numChannels, std::memory_order_release);
 }
 
 bool TinyVUAudioProcessor::hasEditor() const { return true; }

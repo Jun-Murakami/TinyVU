@@ -44,6 +44,8 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
     void updateTrackProperties(const TrackProperties& properties) override;
+    // DAW のバイパスとスマホのバイパスボタンが、同じ BYPASS パラメータを動かすようにする
+    juce::AudioProcessorParameter* getBypassParameter() const override;
 
     juce::AudioProcessorValueTreeState& getState() { return parameters; }
 
@@ -83,6 +85,8 @@ public:
 private:
     juce::AudioProcessorValueTreeState parameters;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    bool metersStopped = false; // バイパス中で、メーターを 0 に戻し済み（audio thread のみ）
 
     // L/R の 2 系統だけ持つ。実バスがモノラルでも L 系統だけ更新される。
     std::array<tv::dsp::VuMeter, 2> meters {};

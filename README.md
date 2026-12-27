@@ -160,6 +160,7 @@ The plugin window has a corner resize grip and the host's native frame; both sha
 | ----------------- | ------- | ------------------------------------------- | ------------ | ----- |
 | `REFERENCE_LEVEL` | float   | `-24..0` dBFS, integer step                 | `-18 dBFS`   | dBFS that maps to 0 VU. Click the input to type, or drag / wheel to scrub. |
 | `THEME`           | choice  | `Dark` / `Light`                            | `Dark`       | Switches only the dial face; the surrounding plugin chrome stays in dark. |
+| `BYPASS`          | bool    | off / on                                    | off          | Same as the host's bypass. The needle falls to rest; the audio passes through unchanged either way. |
 
 ## DSP
 
@@ -228,7 +229,7 @@ TinyVU/
 │  ├─ src/
 │  │  ├─ PluginProcessor.*    # APVTS + per-channel VuMeter; processBlock observes only
 │  │  ├─ PluginEditor.*       # WebView init + 120 Hz meterUpdate emitter + ResizableCorner
-│  │  ├─ ParameterIDs.h       # REFERENCE_LEVEL / THEME
+│  │  ├─ ParameterIDs.h       # REFERENCE_LEVEL / THEME / BYPASS
 │  │  ├─ KeyEventForwarder.*  # WebView → host key forwarding
 │  │  └─ dsp/
 │  │     └─ VuMeter.{h,cpp}   # 5 ms sliding-window RMS detector

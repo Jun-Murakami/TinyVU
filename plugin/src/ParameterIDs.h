@@ -10,4 +10,7 @@ namespace tv::id {
     //  - THEME:           choice [Dark, Light]、既定 Dark
     const juce::ParameterID REFERENCE_LEVEL { "REFERENCE_LEVEL", 1 };
     const juce::ParameterID THEME           { "THEME",           1 };
+    // バイパス（6 製品共通の ID。スマホのバイパスボタンもこの ID を探す）。2 番目の値は AU での並びを決める版で、
+    //  後から足したパラメータは大きくする（既存のパラメータの並びを変えないため）
+    const juce::ParameterID BYPASS          { "BYPASS",          2 };
 }  // namespace tv::id

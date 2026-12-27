@@ -15,7 +15,8 @@ namespace tv::remote
         product.pluginName = TINYVU_PRODUCT_NAME;
         product.pluginVersion = TINYVU_VERSION_STRING;
         product.exposedParamIds = { tv::id::REFERENCE_LEVEL.getParamID().toStdString(),
-                                    tv::id::THEME.getParamID().toStdString() };
+                                    tv::id::THEME.getParamID().toStdString(),
+                                    tv::id::BYPASS.getParamID().toStdString() };
         product.meterLayout.levelFields = { "rmsDbL", "rmsDbR" };
         product.meterLayout.spectrumBins = 0;
 

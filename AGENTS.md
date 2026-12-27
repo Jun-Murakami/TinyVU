@@ -15,7 +15,7 @@
 - `plugin/src/` — JUCE プラグイン本体（C++）
   - `PluginProcessor.*` — APVTS と `tv::dsp::VuMeter` のホルダ。`processBlock` は buffer を一切書き換えず監視のみ
   - `PluginEditor.*` — 30Hz の `juce::Timer` で `meterUpdate` イベントを WebView に push。リサイズ可
-  - `ParameterIDs.h` — `REFERENCE_LEVEL` (choice) と `THEME` (choice) の 2 つだけ
+  - `ParameterIDs.h` — `REFERENCE_LEVEL` (choice) と `THEME` (choice) と `BYPASS` (bool) の 3 つだけ
   - `dsp/VuMeter.*` — チャンネル独立のスライディング RMS 検出器（既定 50ms 窓）
   - `KeyEventForwarder.*` — WebView → DAW ホストのキーイベント転送
 - `webui/src/` — Vite + React 19 + MUI v7 フロントエンド

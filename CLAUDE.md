@@ -66,6 +66,7 @@
 
 - `REFERENCE_LEVEL`: choice [`-9 dBFS`, `-12 dBFS`, `-14 dBFS`, `-16 dBFS`, `-18 dBFS`, `-20 dBFS`, `-22 dBFS`, `-24 dBFS`]、既定 `-18 dBFS`（index 4）。
 - `THEME`: choice [`Dark`, `Light`]、既定 `Dark`（index 0）。
+- `BYPASS`: bool、既定 false。DAW のバイパスも同じパラメータ（`getBypassParameter`。LV2 だけは nullptr）。音はもともと書き換えないので、測るのをやめて針を落とすだけ。
 
 ### React 設計方針
 

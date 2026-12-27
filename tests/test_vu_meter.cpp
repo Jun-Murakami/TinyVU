@@ -50,6 +50,24 @@ TEST_CASE("Channels are measured separately", "[vu]")
     CHECK(readingFor(input, 48000.0, 2) == -120.0f);
 }
 
+TEST_CASE("Bypassed, the meter falls to the floor and starts again afterwards", "[vu]")
+{
+    const auto processor = makeProcessor();
+    const auto& vu = dynamic_cast<TinyVUAudioProcessor&>(*processor);
+    const auto tone = sine(48000.0, 1000.0, -18.0, 48000);
+    prepareAndRender(*processor, tone, 48000.0);
+    CHECK_THAT(vu.getLatestDbFS(0), WithinAbs(-18.0, 0.05));
+
+    setParameter(*processor, tv::id::BYPASS.getParamID(), 1.0f);
+    CHECK(identical(render(*processor, tone, 512), tone));
+    CHECK(vu.getLatestDbFS(0) == -120.0f);
+    CHECK(vu.getLatestDbFS(1) == -120.0f);
+
+    setParameter(*processor, tv::id::BYPASS.getParamID(), 0.0f);
+    render(*processor, tone, 512);
+    CHECK_THAT(vu.getLatestDbFS(0), WithinAbs(-18.0, 0.05));
+}
+
 TEST_CASE("Silence falls to the floor, also after a loud passage", "[vu]")
 {
     const auto processor = makeProcessor();
