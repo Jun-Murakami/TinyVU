@@ -140,41 +140,6 @@ static void queryWindowDpi(HWND hwnd, int& outDpi, double& outScale)
 
 } // namespace
 
-// WebView2/Chromium の起動前に追加のコマンドライン引数を渡すためのヘルパー。
-//  ProTools(AAX, Windows) は AAX ラッパー時に DPI 非対応モードで動作することが多く、
-//  WebView2 の自動スケーリングがかかると UI が本来の意図より大きく表示されるため
-//  --force-device-scale-factor=1 を環境変数経由で注入する。
-static juce::WebBrowserComponent::Options makeWebViewOptionsWithPreLaunchArgs(const juce::AudioProcessor& /*processor*/)
-{
-   #if defined(JUCE_WINDOWS)
-    if (juce::PluginHostType().isProTools()
-        && juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::WrapperType::wrapperType_AAX)
-    {
-        const char* kEnvName = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
-        const char* kArg     = "--force-device-scale-factor=1";
-
-        char*  existing = nullptr;
-        size_t len = 0;
-        if (_dupenv_s(&existing, &len, kEnvName) == 0 && existing != nullptr)
-        {
-            std::string combined(existing);
-            free(existing);
-            if (combined.find("--force-device-scale-factor") == std::string::npos)
-            {
-                if (! combined.empty()) combined += ' ';
-                combined += kArg;
-                _putenv_s(kEnvName, combined.c_str());
-            }
-        }
-        else
-        {
-            _putenv_s(kEnvName, kArg);
-        }
-    }
-   #endif
-    return juce::WebBrowserComponent::Options{};
-}
-
 //==============================================================================
 
 TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
@@ -185,7 +150,7 @@ TinyVUAudioProcessorEditor::TinyVUAudioProcessorEditor(TinyVUAudioProcessor& p)
       refLevelAttachment { *p.getState().getParameter(tv::id::REFERENCE_LEVEL.getParamID()), webRefLevelRelay, nullptr },
       themeAttachment    { *p.getState().getParameter(tv::id::THEME.getParamID()),           webThemeRelay,    nullptr },
       webView{
-          makeWebViewOptionsWithPreLaunchArgs(p)
+          juce::WebBrowserComponent::Options{}
               .withBackend(juce::WebBrowserComponent::Options::Backend::webview2)
               .withWinWebView2Options(
                   juce::WebBrowserComponent::Options::WinWebView2{}
